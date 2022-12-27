@@ -10,11 +10,8 @@
 
 use libfuzzer_sys::fuzz_target;
 use linux_loader::loader::KernelLoader;
-use std::ffi;
 use std::fs::File;
-use std::io;
 use std::io::{Seek, SeekFrom, Write};
-use std::os::unix::io::{FromRawFd, RawFd};
 use vm_memory::{bitmap::AtomicBitmap, GuestAddress};
 
 type GuestMemoryMmap = vm_memory::GuestMemoryMmap<AtomicBitmap>;
@@ -24,8 +21,7 @@ const MEM_SIZE: usize = 256 * 1024 * 1024;
 const HIGH_RAM_START: GuestAddress = GuestAddress(0x100000);
 
 fuzz_target!(|bytes| {
-    let shm = memfd_create(&ffi::CString::new("fuzz_load_kernel").unwrap(), 0).unwrap();
-    let mut kernel_file: File = unsafe { File::from_raw_fd(shm) };
+    let mut kernel_file: File = File::create("fuzz_load_kernel").unwrap();
     kernel_file.write_all(&bytes).unwrap();
     kernel_file.seek(SeekFrom::Start(0)).unwrap();
 
@@ -38,13 +34,3 @@ fuzz_target!(|bytes| {
     )
     .ok();
 });
-
-fn memfd_create(name: &ffi::CStr, flags: u32) -> Result<RawFd, io::Error> {
-    let res = unsafe { libc::syscall(libc::SYS_memfd_create, name.as_ptr(), flags) };
-
-    if res < 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Ok(res as RawFd)
-    }
-}
