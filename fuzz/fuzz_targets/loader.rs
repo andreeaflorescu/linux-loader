@@ -11,9 +11,7 @@
 use libfuzzer_sys::fuzz_target;
 use linux_loader::loader::KernelLoader;
 use std::io::Cursor;
-use vm_memory::{bitmap::AtomicBitmap, GuestAddress};
-
-type GuestMemoryMmap = vm_memory::GuestMemoryMmap<AtomicBitmap>;
+use vm_memory::{GuestAddress, GuestMemoryMmap};
 
 const MEM_SIZE: usize = 256 * 1024 * 1024;
 // From 'arch::x86_64::layout::HIGH_RAM_START'
